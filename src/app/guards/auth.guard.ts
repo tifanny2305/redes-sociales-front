@@ -7,9 +7,9 @@ export const authGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   if (authService.estoyLogueado()) {
-    return true; // ✅ Tiene token, déjalo pasar
+    return true; // tiene token, déjalo pasar
   } else {
-    // ⛔ No tiene token, mándalo al login
+    // no tiene token, reenvia al login
     router.navigate(['/login']);
     return false;
   }

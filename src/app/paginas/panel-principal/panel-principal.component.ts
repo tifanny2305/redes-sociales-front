@@ -2,14 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-
-// --- SERVICIOS ---
-// Ajusta la ruta si 'auth.service' está en 'servicios' en lugar de 'services'
 import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../servicios/api.service';
 import { UtilidadesService } from '../../servicios/utilidades.service';
-
-// --- COMPONENTES Y UI ---
 import { TarjetaRedSocialComponent } from '../../componentes/tarjeta-red-social/tarjeta-red-social.component';
 import {
   LucideAngularModule,
@@ -33,7 +28,7 @@ import {
   styleUrl: './panel-principal.component.css',
 })
 export class PanelPrincipalComponent implements OnInit {
-  // === VARIABLES DE UI ===
+  
   promptUsuario: string = '';
   cargando: boolean = false;
   tiktokConectado: boolean = false;
@@ -43,7 +38,7 @@ export class PanelPrincipalComponent implements OnInit {
   redesSeleccionadas: { [key: string]: boolean } = {};
   estadoPublicacion: { [key: string]: string } = {};
 
-  // === VARIABLES DEL CHAT (Nuevo) ===
+  // === VARIABLES DEL CHAT ===
   listaChats: any[] = [];
   mensajesChatActual: any[] = [];
   chatSeleccionadoId: number | null = null;
@@ -64,26 +59,17 @@ export class PanelPrincipalComponent implements OnInit {
 
   ngOnInit() {
     this.verificarTokens();
-    this.cargarHistorial(); // <--- Cargar historial al inicio
+    this.cargarHistorial();
   }
 
-  // ==========================================
-  // 1. GESTIÓN DE SESIÓN (LOGIN / LOGOUT)
-  // ==========================================
   cerrarSesion() {
     this.authService.logout();
-    // El servicio ya redirige, pero por seguridad forzamos navegación
     this.router.navigate(['/login']);
   }
 
-  // ==========================================
-  // 2. CONEXIÓN CON REDES (TIKTOK)
-  // ==========================================
   verificarTokens() {
-    // Llama al backend (/tokens/estado) que usa el Token JWT para saber quién eres
     this.apiService.obtenerEstadoTokens().subscribe({
       next: (data) => {
-        // data.redes_conectadas es un array ej: ["tiktok", "facebook"]
         this.tiktokConectado = data.redes_conectadas.includes('tiktok');
         console.log('Estado redes:', data.redes_conectadas);
       },
@@ -93,8 +79,6 @@ export class PanelPrincipalComponent implements OnInit {
 
   manejarConexionTikTok() {
     if (this.tiktokConectado) return;
-
-    // Inicia el flujo OAuth. El backend devuelve la URL de autorización de TikTok
     this.apiService.conectarTikTok().subscribe({
       next: (resp) => {
         if (resp.auth_url) {
@@ -114,7 +98,7 @@ export class PanelPrincipalComponent implements OnInit {
   seleccionarChat(chatId: number) {
     this.chatSeleccionadoId = chatId;
     this.cargando = true;
-    this.generaciones = {}; // Limpiar visualización actual
+    this.generaciones = {};
 
     this.apiService.obtenerMensajesDeChat(chatId).subscribe({
       next: (msgs) => {
@@ -126,9 +110,6 @@ export class PanelPrincipalComponent implements OnInit {
           }
           return m;
         });
-
-        // TRUCO: Actualizamos 'generaciones' con el ÚLTIMO mensaje de la IA
-        // para que el botón de PUBLICAR funcione con este chat histórico.
         this.actualizarEstadoParaPublicar(); 
         
         this.cargando = false;
@@ -147,34 +128,28 @@ export class PanelPrincipalComponent implements OnInit {
   generar() {
     if (!this.promptUsuario.trim()) return;
 
-    // 1. Mostrar mensaje usuario
     this.mensajesChatActual.push({ rol: 'user', contenido: this.promptUsuario });
     
     const promptTemp = this.promptUsuario;
     this.promptUsuario = ''; 
     this.cargando = true;
     
-    // Scrollear al fondo (opcional, visual)
     setTimeout(() => this.scrollToBottom(), 100);
 
-    // 2. Llamar API
     this.apiService.generarContenido(promptTemp, ['facebook', 'instagram', 'linkedin', 'whatsapp'])
       .subscribe({
         next: (respuestaGenerada) => {
           
-          // 3. Mostrar respuesta IA
           this.mensajesChatActual.push({
             rol: 'assistant',
             contenidoParseado: respuestaGenerada
           });
 
-          // 4. ACTUALIZAR ESTADO PARA PUBLICAR (Tu petición)
-          // Esto llena 'this.generaciones' con lo nuevo para que el botón azul aparezca
           this.generaciones = respuestaGenerada;
           this.marcarTodasLasRedes(); 
 
           this.cargando = false;
-          this.cargarHistorial(); // Refrescar lista lateral
+          this.cargarHistorial();
           setTimeout(() => this.scrollToBottom(), 100);
         },
         error: () => {
@@ -184,11 +159,6 @@ export class PanelPrincipalComponent implements OnInit {
       });
   }
 
-  // ==========================================
-  // HELPERS DE CONEXIÓN (Chat -> Publicador)
-  // ==========================================
-  
-  // Busca el último mensaje de la IA y prepara el panel de publicar
   actualizarEstadoParaPublicar() {
     const ultimoMensajeIA = [...this.mensajesChatActual].reverse().find(m => m.rol === 'assistant');
     if (ultimoMensajeIA && ultimoMensajeIA.contenidoParseado) {
@@ -211,14 +181,10 @@ export class PanelPrincipalComponent implements OnInit {
     if(container) container.scrollTop = container.scrollHeight;
   }
   
-  // Helper para el template HTML
   obtenerKeys(obj: any): string[] {
     return obj ? Object.keys(obj) : [];
   }
 
-  // ==========================================
-  // 4. LÓGICA DE PUBLICACIÓN
-  // ==========================================
   async publicarMasivo() {
     const redesAEnviar = this.listaRedes.filter(
       (red) => this.redesSeleccionadas[red]
@@ -244,23 +210,19 @@ export class PanelPrincipalComponent implements OnInit {
 
         // Procesar Archivo (Imagen/Video)
         if (datos.media_info?.archivo_path) {
-          // Convertimos la ruta relativa (outputs/...) a URL completa
           const urlCompleta = this.apiService.obtenerUrlImagen(
             datos.media_info.archivo_path
           );
 
-          // Descargamos el archivo como BLOB para re-enviarlo
-          // (Esto es necesario porque el navegador no tiene acceso directo al archivo local del servidor)
           const archivo = await this.utilidades.urlAArchivo(
             urlCompleta,
             `upload_${red}.dat`
           );
           formData.append('archivo', archivo);
         } else {
-          // Lógica opcional si no hay archivo (ej: post solo texto en LinkedIn)
+
         }
 
-        // Enviamos al backend (El Interceptor añade el Token Auth automáticamente)
         await this.apiService.publicarContenido(formData).toPromise();
 
         this.estadoPublicacion[red] = 'exito';
@@ -271,9 +233,6 @@ export class PanelPrincipalComponent implements OnInit {
     }
   }
 
-  // ==========================================
-  // 5. HELPERS DE LA VISTA
-  // ==========================================
   get listaRedes() {
     return Object.keys(this.generaciones);
   }

@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common'; // Para ngClass, ngIf
-import { FormsModule } from '@angular/forms';   // Para [(ngModel)]
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../servicios/api.service';
 import { LucideAngularModule, Edit2, Check, X, Loader2 } from 'lucide-angular';
 
@@ -15,7 +15,7 @@ export class TarjetaRedSocialComponent {
   @Input() plataforma: string = '';
   @Input() datos: any = {};
   @Input() seleccionada: boolean = true;
-  @Input() estado: string = 'inactivo'; // 'inactivo', 'publicando', 'exito', 'error'
+  @Input() estado: string = 'inactivo';
 
   @Output() alAlternar = new EventEmitter<string>();
   @Output() alActualizar = new EventEmitter<{plataforma: string, texto: string}>();
