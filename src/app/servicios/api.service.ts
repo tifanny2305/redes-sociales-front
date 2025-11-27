@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 @Injectable({
@@ -11,12 +11,31 @@ export class ApiService {
 
   constructor(private http: HttpClient) { }
 
+  private obtenerHeaders(): HttpHeaders {
+    const token = localStorage.getItem('auth_token'); // O como hayas llamado a tu key en el login
+    let headers = new HttpHeaders();
+    if (token) {
+      headers = headers.set('Authorization', `Bearer ${token}`);
+    }
+    return headers;
+  }
+
+  // Obtener lista de chats (Sidebar)
+  obtenerHistorialChats() {
+    return this.http.get<any[]>(`${this.apiUrl}/historial/chats`, { headers: this.obtenerHeaders() });
+  }
+
+  // Obtener mensajes de un chat (Al hacer clic)
+  obtenerMensajesDeChat(chatId: number) {
+    return this.http.get<any[]>(`${this.apiUrl}/historial/chats/${chatId}/mensajes`, { headers: this.obtenerHeaders() });
+  }
+
   // 1. GENERAR CONTENIDO
   // El backend espera: { "contenido": "...", "target_networks": [...] }
   generarContenido(prompt: string, redes: string[]): Observable<any> {
     return this.http.post(`${this.apiUrl}/generar`, {
       contenido: prompt,
-      target_networks: redes // ✅ CORREGIDO: "redes" -> "target_networks"
+      target_networks: redes
     });
   }
 
